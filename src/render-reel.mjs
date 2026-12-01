@@ -9,7 +9,7 @@ const execFileAsync = promisify(execFile);
 async function pickRandomMusicFile() {
   try {
     const files = await fs.readdir(config.musicDir);
-    const audioFiles = files.filter((f) => /\.(mp3|m4a|wav|aac|ogg)$/i.test(f));
+    const audioFiles = files.filter((f) => /\.(mp3|m4a|mp4|wav|aac|ogg)$/i.test(f));
     if (audioFiles.length === 0) return null;
     const picked = audioFiles[Math.floor(Math.random() * audioFiles.length)];
     return path.join(config.musicDir, picked);
@@ -73,11 +73,17 @@ export async function renderReelVideo(slidePaths) {
     offset += slidePaths[i].duration - fadeDur;
   }
 
-  // Trim audio + apply gentle fade-in and fade-out
+  // Trim audio + normalize loudness (for music files) + apply smooth fade-in and fade-out
   const fadeOutStart = Math.max(0, totalDuration - 1.2).toFixed(2);
-  filters.push(
-    `[${audioInputIdx}:a]atrim=0:${totalDuration.toFixed(2)},afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.2,volume=0.35[aout]`,
-  );
+  if (musicFile) {
+    filters.push(
+      `[${audioInputIdx}:a]silenceremove=start_periods=1:start_silence=0.1:start_threshold=-40dB,atrim=0:${totalDuration.toFixed(2)},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1.5:LRA=11,volume=0.45,afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.2[aout]`,
+    );
+  } else {
+    filters.push(
+      `[${audioInputIdx}:a]atrim=0:${totalDuration.toFixed(2)},afade=t=in:st=0:d=0.6,afade=t=out:st=${fadeOutStart}:d=1.2,volume=0.35[aout]`,
+    );
+  }
 
   args.push(
     '-filter_complex',

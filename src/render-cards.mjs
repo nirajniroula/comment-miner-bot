@@ -15,6 +15,7 @@ function escapeHtml(str = '') {
 
 const BASE_CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #0a0a0a; }
   body {
     background: #0a0a0a;
     color: #ffffff;
@@ -268,7 +269,7 @@ function buildReelCommentSlideHtml({ video, miner, comment, index, total }) {
     width: 1080px; height: 1920px; position: relative; overflow: hidden;
     display: flex; flex-direction: column; justify-content: space-between;
     padding: 150px 72px 170px;
-    background: radial-gradient(circle at 80% 15%, rgba(245,158,11,0.16) 0%, #0a0a0a 55%);
+    background: radial-gradient(circle at 80% 15%, rgba(245,158,11,0.16) 0%, #0a0a0a 55%), #0a0a0a;
   }
   .top-bar {
     display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center;
@@ -357,7 +358,7 @@ function buildReelCtaSlideHtml({ miner }) {
     width: 1080px; height: 1920px; position: relative; overflow: hidden;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
     padding: 150px 80px; text-align: center; gap: 44px;
-    background: radial-gradient(circle at 50% 45%, rgba(245,158,11,0.22) 0%, #0a0a0a 68%);
+    background: radial-gradient(circle at 50% 45%, rgba(245,158,11,0.22) 0%, #0a0a0a 68%), #0a0a0a;
   }
   .cta-title { font-size: 72px; font-weight: 900; line-height: 1.12; color: #fff; }
   .cta-accent { color: #F59E0B; }

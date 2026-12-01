@@ -97,6 +97,7 @@ jobs:
           YT_REGIONS: ${{ vars.YT_REGIONS || 'US,GB,CA,AU' }}
           YT_KEYWORDS: ${{ vars.YT_KEYWORDS || '' }}
           YT_CHANNEL_IDS: ${{ vars.YT_CHANNEL_IDS || '' }}
+          TOP_COMMENTS_COUNT: ${{ vars.TOP_COMMENTS_COUNT || '5' }}
           BRAND_NAME: ${{ vars.BRAND_NAME || 'Comments Miner' }}
           BRAND_TAGLINE: ${{ vars.BRAND_TAGLINE || 'Dug up using AI' }}
           BRAND_URL: ${{ vars.BRAND_URL || '' }}
