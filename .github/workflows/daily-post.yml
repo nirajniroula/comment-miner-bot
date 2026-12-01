@@ -29,6 +29,7 @@ permissions:
 jobs:
   mine-and-post:
     runs-on: ubuntu-latest
+    environment: Bot Env
 
     steps:
       - name: Checkout repository
