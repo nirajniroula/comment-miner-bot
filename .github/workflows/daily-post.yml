@@ -1,0 +1,95 @@
+name: Daily Comment Miner Post
+
+on:
+  schedule:
+    # Runs once daily at 12:00 UTC (adjust to your audience's peak time)
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Generate Golden Card & Reel without posting to Facebook'
+        type: boolean
+        default: false
+      post_mode:
+        description: 'What to publish (both, reel, photo)'
+        type: choice
+        options:
+          - both
+          - reel
+          - photo
+        default: both
+      target_video_url:
+        description: 'Optional: force a specific YouTube video URL'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  mine-and-post:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify FFmpeg is available
+        run: ffmpeg -version | head -n 1
+
+      - name: Run Comment Miner Bot
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          POST_MODE: ${{ github.event.inputs.post_mode || vars.POST_MODE || 'both' }}
+          TARGET_VIDEO_URL: ${{ github.event.inputs.target_video_url || '' }}
+          MIN_SUBSCRIBERS: ${{ vars.MIN_SUBSCRIBERS || '100000' }}
+          MAX_SUBSCRIBERS: ${{ vars.MAX_SUBSCRIBERS || '5000000' }}
+          YT_REGIONS: ${{ vars.YT_REGIONS || 'US,GB,CA,AU' }}
+          YT_KEYWORDS: ${{ vars.YT_KEYWORDS || '' }}
+          YT_CHANNEL_IDS: ${{ vars.YT_CHANNEL_IDS || '' }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || 'Comments Miner' }}
+          BRAND_TAGLINE: ${{ vars.BRAND_TAGLINE || 'Dug up using AI' }}
+          BRAND_URL: ${{ vars.BRAND_URL || '' }}
+        run: npm start
+
+      - name: Upload generated Golden Card & Reel as Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-comment-miner-output
+          path: |
+            output/golden-card.png
+            output/reel.mp4
+            output/post.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit updated posted history
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/posted.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: record posted video [skip ci]"
+            git push
+          fi

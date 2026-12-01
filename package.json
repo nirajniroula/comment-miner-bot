@@ -1,0 +1,17 @@
+{
+  "name": "comment-miner-bot",
+  "version": "1.0.0",
+  "description": "Standalone daily automation bot that mines YouTube comments, generates Golden Cards & 9:16 Reels, and auto-posts to a Facebook Page with SEO captions.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dry-run": "DRY_RUN=true node src/index.mjs",
+    "install-browser": "npx playwright install chromium"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "googleapis": "^144.0.0",
+    "openai": "^4.77.0",
+    "playwright": "^1.49.1"
+  }
+}
