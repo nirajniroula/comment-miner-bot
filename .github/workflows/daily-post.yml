@@ -2,8 +2,8 @@ name: Daily Comment Miner Post
 
 on:
   schedule:
-    # Runs once daily at 12:00 UTC (adjust to your audience's peak time)
-    - cron: '0 12 * * *'
+    # Runs once daily at 13:50 UTC (7:35 PM NPT)
+    - cron: '50 13 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
