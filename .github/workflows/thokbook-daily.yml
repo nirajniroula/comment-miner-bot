@@ -1,10 +1,9 @@
 name: ThokBook Daily Short
 
 on:
-  # Off until the first test video is approved. To start, remove the "# " from the next three lines.
-  # schedule:
-  #   # Once a day at 11:45 UTC (5:30 PM NPT), two hours before the Comment Miner run
-  #   - cron: '45 11 * * *'
+  schedule:
+    # Once a day at 11:45 UTC (5:30 PM NPT)
+    - cron: '45 11 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
