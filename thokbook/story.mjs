@@ -2,13 +2,11 @@
 import OpenAI from 'openai';
 import { resolveAiProvider } from '../src/config.mjs';
 import { EXAMPLE } from './example-story.mjs';
-import { EVENTS, LEVELS, plan } from './events.mjs';
+import { chooseStart, EVENTS, NEEDS, plan } from './events.mjs';
 
 export const OPTIONS = {
   setting: ['bazaar', 'godown', 'factory', 'port'],
   goods: ['cartons', 'sacks', 'bottles', 'cloth', 'tins'],
-  startGoods: Object.keys(LEVELS.goods),
-  startCash: Object.keys(LEVELS.cash),
   event: Object.keys(EVENTS),
 };
 const ATTEMPTS = 5;
@@ -82,7 +80,6 @@ export function checkStory(raw, { posted = [] } = {}) {
     lesson: str(src.lesson), suits: str(src.suits), notFor: str(src.notFor),
     setting: pick(src.setting, 'setting', 'setting'),
     goods: pick(src.goods, 'goods', 'goods'),
-    start: { goods: pick(src.start?.goods, 'startGoods', 'start.goods'), cash: pick(src.start?.cash, 'startCash', 'start.cash') },
     oldIdea: { sign: '', beats: [] }, newIdea: { sign: '', beats: [] }, numbers: [], post: {},
   };
   if (!/\p{Script=Devanagari}/u.test(story.title)) bad('title must be in Nepali (Devanagari)');
@@ -115,7 +112,11 @@ export function checkStory(raw, { posted = [] } = {}) {
   };
   ending('oldIdea', 'bad');
   ending('newIdea', 'good');
-  if (!problems.length) problems.push(...plan(story).problems);
+  if (!problems.length) {
+    const { start, problems: impossible } = chooseStart(story);
+    story.start = start;
+    problems.push(...impossible.map((p) => `${p}. Both ideas start with the same goods and cash. Choose a different event here, or change the events before it`));
+  }
 
   const post = src.post ?? {};
   const list = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
@@ -179,7 +180,7 @@ function storyPrompt({ topic, business, posted }) {
   const o = OPTIONS;
   const events = o.event.map((name) => {
     const e = EVENTS[name], tags = [e.bad && 'may end the old idea', e.good && 'may end the new idea'].filter(Boolean);
-    return `- ${name}: ${e.sees}.${tags.length ? ` (${tags.join('; ')})` : ''}`;
+    return `- ${name}: ${e.sees}.${NEEDS[name] ? ` Needs ${NEEDS[name]}.` : ''}${tags.length ? ` (${tags.join('; ')})` : ''}`;
   });
   return `
 You write short, silent, minimalist animated videos for owners of wholesale shops, import businesses and factories in Nepal.
@@ -192,6 +193,7 @@ STORY SHAPE
 oldIdea, 3 or 4 beats: show_sign (what he tries), then what happens, then why it fails.
 newIdea, 3 or 4 beats: show_sign (what he changes), then what happens, then the good result.
 Both ideas start from the same shop, with the same goods and the same cash, so the comparison is fair. Each beat must cause the next one.
+Our code chooses the starting goods and cash so that the events are possible. A sale moves 4 goods and brings 3 banknotes or 3 udharo slips. A small delivery costs 2 banknotes and adds 4 goods.
 
 RULES
 ${RULES}
@@ -211,7 +213,6 @@ OTHER FIELDS
 - title: a short question or contradiction, at most 24 letters.
 - sign: the idea in at most 18 letters, as a shop sign.
 - setting: ${o.setting.join(' | ')}. goods: ${o.goods.join(' | ')}.
-- start: goods ${o.startGoods.join(' | ')} (0, 4 or 8 on the shelf), cash ${o.startCash.join(' | ')} (0, 3 or 6 banknotes). A sale moves 4 goods and brings 3 banknotes or 3 udharo slips. A small delivery costs 2 banknotes and adds 4 goods.
 - numbers: every number viewers see (signs, lines, post) with its meaning. If it is worked out from others, give the sum in "formula", for example "200 * 50". Otherwise "formula" is "". Use as few numbers as you can.
 
 LANGUAGE

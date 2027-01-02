@@ -40,6 +40,17 @@ export const EVENTS = {
   waste_sold: { good: true, sees: 'a truck takes the factory waste away and banknotes go into the cash box', to: (s) => ({ ...truck('takes'), waste: false, cash: cap(s.cash + 3, MAX.cash), action: 'wave', mood: 'happy' }) },
 };
 
+/** What the AI must know before using an event. Our code checks the same things in `needs`. */
+export const NEEDS = {
+  customers_leave: 'customers in an earlier beat of the same idea',
+  sell_cash: 'goods on the shelf', sell_udharo: 'goods on the shelf',
+  collect_udharo: 'sell_udharo in an earlier beat of the same idea',
+  count_empty: 'an empty cash box, so no cash came in earlier in the same idea', truck_unpaid: 'an empty cash box, so no cash came in earlier in the same idea',
+  count_full: 'cash in the box', truck_delivers: 'cash in the box and room on the shelf', overbuy: 'cash in the box',
+  goods_unsold: 'goods on the shelf', goods_break: 'goods on the shelf', goods_packed: 'goods on the shelf',
+  machine_runs: 'room on the shelf', send_half_truck: 'goods on the shelf', send_full_truck: 'a full shelf',
+};
+
 const SECONDS = { intro: 2.6, normal: 5, silent: 4.4, reopen: 5.6 };
 const passing = { truck: '', thought: '', crowd: '' }; // these last for one beat only
 
@@ -68,4 +79,14 @@ export function plan(story) {
     });
   }
   return { scenes, problems };
+}
+
+/** Finds the starting goods and cash that make every event possible in both ideas. */
+export function chooseStart(story) {
+  let best;
+  for (const goods of ['some', 'full', 'none']) for (const cash of ['some', 'none', 'full']) {
+    const start = { goods, cash }, { problems } = plan({ ...story, start });
+    if (!best || problems.length < best.problems.length) best = { start, problems };
+  }
+  return best;
 }

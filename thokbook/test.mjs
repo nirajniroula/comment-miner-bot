@@ -22,12 +22,17 @@ test('bad stories are caught', () => {
   assert.match(change((s) => { old(s)[1].line = 'sold'; }), /must be in Nepali/);
   assert.match(change((s) => { old(s)[2] = { event: 'customers_come', line: 'ग्राहक आए' }; }), /oldIdea must end with/);
   assert.match(change((s) => { fresh(s)[2] = { event: 'no_customers', line: 'ग्राहक आएनन्' }; }), /newIdea must end with/);
-  assert.match(change((s) => { s.start.cash = 'some'; }), /cash box is not empty/);
-  assert.match(change((s) => { s.start.goods = 'none'; }), /no goods left to sell/);
+  assert.match(change((s) => { old(s)[1].event = 'sell_cash'; }), /cash box is not empty\. Both ideas/);
   assert.match(change((s) => { s.oldIdea.beats.shift(); }), /3 or 4 items[\s\S]*must be the first beat/);
   assert.match(change((s) => { s.post.body += ' thokbook.com'; }), /website address[\s\S]*ThokBook/);
   assert.ok(problems(null).length && problems({ oldIdea: { beats: [null, 3] }, newIdea: 4 }).length);
   assert.match(problems(copy(), { posted: [{ title: 'भीड कि दराज?', lesson: 'x' }] }), /title is too close/);
+});
+
+test('our code chooses a start that makes the story possible', () => {
+  assert.deepEqual(checkStory(copy()).story.start, { goods: 'some', cash: 'none' });
+  const s = copy({ start: { goods: 'none', cash: 'full' } }); // whatever the AI says about it is ignored
+  assert.deepEqual(checkStory(s).story.start, { goods: 'some', cash: 'none' });
 });
 
 test('sums and Nepali numbers are read correctly', () => {

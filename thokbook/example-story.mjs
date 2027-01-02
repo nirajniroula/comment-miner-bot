@@ -6,7 +6,6 @@ export const EXAMPLE = {
   notFor: 'Shops whose customers can only buy on udharo. There, set a limit and a due date.',
   setting: 'bazaar',
   goods: 'cartons',
-  start: { goods: 'some', cash: 'none' },
   oldIdea: {
     sign: 'उधारोमा 10% छुट',
     beats: [
