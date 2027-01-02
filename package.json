@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node src/index.mjs",
     "dry-run": "DRY_RUN=true node src/index.mjs",
-    "install-browser": "npx playwright install chromium"
+    "install-browser": "npx playwright install chromium",
+    "thokbook": "node thokbook/index.mjs",
+    "thokbook:story": "STORY_ONLY=true node thokbook/index.mjs",
+    "thokbook:test": "node --test thokbook/test.mjs thokbook/draw.test.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.7",
