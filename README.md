@@ -94,6 +94,6 @@ A second, separate bot in `thokbook/`. Once a day (5:30 PM Nepal time) the **Tho
 3. Draws and animates the plan with our own code (`kit.mjs`, `director.mjs`), and makes original music and sounds (`sound.mjs`).
 4. Posts the Reel to the ThokBook Page and records it in `thokbook/posted.json`.
 
-It needs these secrets in the `Bot Env` environment: `THOKBOOK_GEMINI_API_KEY` (from its own Google project), `THOKBOOK_FB_PAGE_ID` and `THOKBOOK_FB_PAGE_ACCESS_TOKEN`. It never uses the Comment Miner keys.
+It needs `THOKBOOK_FB_PAGE_ID` and `THOKBOOK_FB_PAGE_ACCESS_TOKEN` in the `Bot Env` environment, and shares `GEMINI_API_KEY` with Comment Miner. It never uses the Comment Miner Page or its token.
 
 To see a video without posting it, run the workflow by hand with `dry_run` on and download the `thokbook-short` file. `npm run thokbook:story` prints a story only. `npm run thokbook:test` runs the checks.

@@ -15,7 +15,7 @@ async function main() {
   const live = !settings.dryRun && !settings.storyOnly;
   console.log(`=== ThokBook daily short (${live ? 'LIVE' : settings.storyOnly ? 'story only' : 'dry run, nothing is posted'}) ===`);
 
-  if (!config.geminiApiKey) throw new Error('THOKBOOK_GEMINI_API_KEY is missing.');
+  if (!config.geminiApiKey) throw new Error('GEMINI_API_KEY is missing.');
   if (live && !(config.fbPageId && config.fbPageAccessToken)) throw new Error('THOKBOOK_FB_PAGE_ID and THOKBOOK_FB_PAGE_ACCESS_TOKEN are needed to post.');
   if (live && !settings.allowSecondPost && posted[0] && nepalDay(new Date(posted[0].postedAt)) === nepalDay(now)) {
     console.log('A video was already posted today, so there is nothing to do.');

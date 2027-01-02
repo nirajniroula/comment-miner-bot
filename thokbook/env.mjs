@@ -1,5 +1,6 @@
 // Import this before anything from ../src. It points the shared bot code at ThokBook's own
-// keys, so a ThokBook run can never use Comment Miner's Page or Gemini quota by accident.
+// Page, so a ThokBook run can never post to Comment Miner's Page by accident.
+// The Gemini key is shared with Comment Miner (GEMINI_API_KEY) and is used as it is.
 import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 const env = process.env;
 env.FB_PAGE_ID = env.THOKBOOK_FB_PAGE_ID ?? '';
 env.FB_PAGE_ACCESS_TOKEN = env.THOKBOOK_FB_PAGE_ACCESS_TOKEN ?? '';
-env.GEMINI_API_KEY = env.THOKBOOK_GEMINI_API_KEY ?? '';
 env.AI_MODEL = env.THOKBOOK_AI_MODEL ?? '';
 env.AI_BASE_URL = '';
 env.DEEPSEEK_API_KEY = '';

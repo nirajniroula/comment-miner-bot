@@ -55,7 +55,7 @@ jobs:
 
       - name: Write, animate and post
         env:
-          THOKBOOK_GEMINI_API_KEY: ${{ secrets.THOKBOOK_GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           THOKBOOK_FB_PAGE_ID: ${{ secrets.THOKBOOK_FB_PAGE_ID }}
           THOKBOOK_FB_PAGE_ACCESS_TOKEN: ${{ secrets.THOKBOOK_FB_PAGE_ACCESS_TOKEN }}
           THOKBOOK_AI_MODEL: ${{ vars.THOKBOOK_AI_MODEL }}
