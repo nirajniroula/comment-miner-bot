@@ -34,7 +34,7 @@ export function armsFor(action, t, dir, brush = null) {
   const both = (f) => [f(-1), f(1)];
   switch (action) {
     case 'wave': return pair([[dir * 52, 0], [dir * 122, -40], [dir * 120 + wave(t, 0.7, 26), -140]], rest(-dir));
-    case 'serve': return both((s) => [[s * 52, 0], [s * 92, 70], [s * 70, 120 - 46 * Math.max(0, wave(t, 0.8, 1, s * 0.25))]]);
+    case 'serve': return both((s) => [[s * 52, 0], [s * 92, 70], [s * 70, 120 - 46 * Math.max(0, wave(t, 1.2, 1, s * 0.25))]]);
     case 'laugh': return pair(other, [[-dir * 52, 0], [-dir * 108, 70], [-dir * 34, 118]]);
     case 'point': return pair(other, rest(-dir));
     case 'think': return [rest(-1), [[52, 0], [112, 62], [34, -42 + wave(t, 1.6, 4)]]];
@@ -189,8 +189,38 @@ export function background(setting, t) {
     + path('M-200 1560 H1280', 'none', '#1B5A46', 6) + Array.from({ length: 9 }, (_, i) => rect(i * 150 - 90, 1640, 80, 10, '#C9A96E', 5, 'opacity=".35"')).join('');
 }
 
-export const brand = (soon = 0) => at(540 - 112, 196, rect(0, 0, 120, 120, GREEN, 28) + path('M24 38 Q60 52 96 38', 'none', '#fff', 11) + path('M30 44 Q60 56 90 44', 'none', '#C9A96E', 3) + path('M60 45 V84', 'none', '#fff', 11), { s: 0.42 })
-  + text(490, 235, 'ThokBook', 36, CREAM, { anchor: 'start' }) + at(540, 470, rect(-190, -38, 380, 60, GREEN, 30) + text(0, 5, 'छिट्टै आउँदैछ', 36, '#fff', { max: 340 }), { s: soon });
+/** Splits a line in two near the middle when it is too long to read at a good size. */
+export function twoLines(s, most = 20) {
+  const all = s.split(' ');
+  if ([...new Intl.Segmenter('ne').segment(s)].length <= most || all.length < 2) return [s];
+  const size = (list) => [...new Intl.Segmenter('ne').segment(list.join(' '))].length;
+  let best = 1;
+  for (let k = 1; k < all.length; k++) if (Math.max(size(all.slice(0, k)), size(all.slice(k))) < Math.max(size(all.slice(0, best)), size(all.slice(best)))) best = k;
+  return [all.slice(0, best).join(' '), all.slice(best).join(' ')];
+}
+
+/** The line that explains the scene. Its edge colour shows which shop it is about. */
+export function captionPanel(s, { title = '', tone = 'both', show = 1 }) {
+  const edge = { both: GOLD, usual: '#F07A5F', creative: '#34D399' }[tone];
+  const lines = title ? [s] : twoLines(s);
+  const body = title
+    ? text(0, 352, title, 84, GOLD, { max: 940 }) + text(0, 426, s, 52, CREAM, { max: 940 })
+    : lines.length === 1 ? text(0, 394, s, 76, CREAM, { max: 940 }) : text(0, 350, lines[0], 68, CREAM, { max: 940 }) + text(0, 430, lines[1], 68, CREAM, { max: 940 });
+  return at(540, 0, rect(-510, 272, 1020, 182, '#020B08', 26, `fill-opacity=".82" stroke="${edge}" stroke-width="5"`) + at(0, 14 * (1 - show), body, { o: show }));
+}
+
+// ---------- the result ----------
+export const ribbon = (won) => rect(-170, -44, 340, 88, won ? GREEN : '#B3321F', 18, `stroke="${won ? GOLD : CREAM}" stroke-width="6"`)
+  + circle(-112, 0, 29, won ? GOLD : CREAM) + (won ? line([[-126, 1], [-115, 13], [-97, -12]], '#065F46', 9) : line([[-123, -11], [-101, 11]], '#B3321F', 9) + line([[-101, -11], [-123, 11]], '#B3321F', 9))
+  + text(28, 20, won ? 'जित्यो' : 'हार्\u200dयो', 58, '#fff', { max: 220 });
+export const shade = (o) => rect(-256, 524, 512, 790, '#020B08', 14, `opacity="${o.toFixed(3)}"`);
+export const confetti = (t) => (t <= 0 ? '' : Array.from({ length: 16 }, (_, i) => {
+  const p = (t * 0.42 + i * 0.37) % 1;
+  return at(-230 + (i * 97) % 460 + wave(t, 1.6, 14, i * 0.3), 540 + p * 620, rect(-7, -11, 14, 22, [GOLD, '#34D399', '#F07A5F', '#7DD3FC'][i % 4], 3), { rot: t * 160 + i * 50, o: 1 - p });
+}).join(''));
+
+export const brand = (soon = 0) => (soon < 1 ? at(540 - 112, 196, rect(0, 0, 120, 120, GREEN, 28) + path('M24 38 Q60 52 96 38', 'none', '#fff', 11) + path('M30 44 Q60 56 90 44', 'none', '#C9A96E', 3) + path('M60 45 V84', 'none', '#fff', 11), { s: 0.42 })
+  + text(490, 235, 'ThokBook', 36, CREAM, { anchor: 'start' }) : '') + at(540, 222, rect(-280, -36, 560, 72, GREEN, 36) + text(0, 13, 'ThokBook छिट्टै आउँदैछ', 38, '#fff', { max: 510 }), { s: soon });
 
 export const DEFS = `<defs>
 <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020B08"/><stop offset=".3" stop-color="#04170F"/><stop offset=".75" stop-color="#0A3A2C"/></linearGradient>

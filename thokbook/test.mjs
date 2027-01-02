@@ -15,12 +15,16 @@ test('bad stories are caught', () => {
   assert.match(problems(EXAMPLE), /too close to an earlier video/);
   assert.match(change((s) => { s.numbers.push({ value: 9000, meaning: 'sale', formula: '200 * 50' }); }), /is 10000, not 9000/);
   assert.match(change((s) => { s.beats[1].usual.badge = 'रु ५०,०००'; }), /50000 is shown/);
-  assert.match(change((s) => { s.beats[2].caption = 'एक दुई तीन चार पाँच छ'; }), /at most 5 words/);
+  assert.match(change((s) => { s.beats[2].caption = 'एक दुई तीन चार पाँच छ सात आठ'; }), /at most 7 words/);
   assert.match(change((s) => { s.beats[4].usual.customers = 2; }), /more than 4 customers/);
   assert.match(change((s) => { s.beats[2].usual.customers = 2; s.beats[2].creative.customers = 1; }), /where the truck stops/);
   assert.match(change((s) => { s.post.body += ' thokbook.com'; }), /website address[\s\S]*ThokBook/);
-  assert.match(change((s) => { s.beats[0].seconds = 5; s.beats[1].seconds = 5; }), /15 to 20/);
+  assert.match(change((s) => { s.beats[0].seconds = 7; s.beats[1].seconds = 7; }), /24 to 32/);
   assert.match(change((s) => { s.beats[0].usual.mood = 'angry'; }), /mood must be one of/);
+  assert.match(change((s) => { s.beats[3].caption = ''; }), /caption is missing/);
+  assert.match(change((s) => { s.beats[1].creative.cash = 5; }), /focuses on usual, so creative's stock/);
+  assert.match(change((s) => { s.beats[5].usual.mood = 'happy'; }), /usual owner is the loser/);
+  assert.match(change((s) => { s.beats[5].creative.cash = 0; }), /must have more cash/);
   assert.ok(problems(null).length && problems({ beats: [null, 3] }).length);
   assert.match(problems(copy(), { posted: [{ title: 'भीड कि दराज?', lesson: 'x' }] }), /title is too close/);
 });

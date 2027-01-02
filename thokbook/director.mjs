@@ -2,8 +2,10 @@
 import * as K from './kit.mjs';
 
 const { ease, pop, wave, lerp, at } = K;
-const WALK = 1.1; // seconds a customer or the truck takes to arrive
-const FLY = 0.5; // seconds one item spends in the air
+const WALK = 1.6; // seconds a customer or the truck takes to arrive
+const FLY = 0.8; // seconds one item spends in the air
+
+const START = 1.8; // goods and money move only after viewers have had time to read the text
 
 export function seedFrom(s) {
   let h = 2166136261;
@@ -14,8 +16,8 @@ export function seedFrom(s) {
 /** When each of the |to - from| items starts to move, in seconds from the start of the beat. */
 function starts(from, to, seconds) {
   const n = Math.abs(to - from);
-  const gap = n > 1 ? Math.min(0.32, (seconds - 0.9 - FLY - 0.3) / (n - 1)) : 0;
-  return Array.from({ length: n }, (_, i) => 0.9 + i * gap);
+  const gap = n > 1 ? Math.min(0.45, (seconds - START - FLY - 0.4) / (n - 1)) : 0;
+  return Array.from({ length: n }, (_, i) => START + i * gap);
 }
 
 /** How many items rest in place at time t, and which are in the air. */
@@ -25,6 +27,8 @@ function counted(from, to, seconds, t) {
   const landed = begins.filter((b) => t >= b + FLY).length, left = begins.filter((b) => t > b).length;
   return { rest: up ? from + landed : from - left, flying, up };
 }
+
+const RESULT = 1; // when the won and lost ribbons appear in the last beat
 
 const ARC = ([x0, y0], [x1, y1], p, height) => [lerp(x0, x1, p), lerp(y0, y1, p) - Math.sin(Math.PI * p) * height];
 
@@ -57,6 +61,7 @@ export function direct(story) {
       return cx[side] + spread;
     });
   });
+  const usesSlips = beats.some((b) => b.usual.slips || b.creative.slips);
   const edge = (i) => (i % 2 ? K.W + 130 : -130);
 
   function customers(i, t) {
@@ -69,8 +74,8 @@ export function direct(story) {
       const side = Math.abs(x1 - cx.usual) < Math.abs(x1 - cx.creative) ? 'usual' : 'creative';
       const served = to !== null && p === 1 && ['serve', 'laugh', 'wave'].includes(b[side].action);
       const arms = served ? [-1, 1].map((s) => [[s * 52, 0], [s * 112, -24], [s * 96, -112 + wave(t, 0.7, 16, n * 0.3 + s * 0.2)]]) : undefined;
-      const hop = walking ? -12 * Math.abs(Math.sin(t * 9 + n)) : served ? -7 * Math.abs(wave(t, 0.8, 1, n * 0.2)) : 0;
-      return at(lerp(x0, x1, p), 1400 + (n % 2) * 16 + hop, K.person(K.CUSTOMERS[n], { arms, t, seed: n + 2, mood: served || walking ? 'happy' : 'calm', step: walking ? Math.sin(t * 9 + n) : 0, tilt: wave(t, 2.2, 2, n * 0.3) }), { s: 0.6 });
+      const hop = walking ? -12 * Math.abs(Math.sin(t * 6.5 + n)) : served ? -7 * Math.abs(wave(t, 0.8, 1, n * 0.2)) : 0;
+      return at(lerp(x0, x1, p), 1400 + (n % 2) * 16 + hop, K.person(K.CUSTOMERS[n], { arms, t, seed: n + 2, mood: served || walking ? 'happy' : 'calm', step: walking ? Math.sin(t * 6.5 + n) : 0, tilt: wave(t, 2.2, 2, n * 0.3) }), { s: 0.6 });
     }).join('');
   }
 
@@ -82,7 +87,7 @@ export function direct(story) {
 
     // Sign: painted over from left to right, or swapped with a small bounce.
     const changed = old.sign !== now.sign, painting = changed && now.action === 'paint';
-    const wipe = painting ? ease(t, 0.9, d - 0.7) : 1;
+    const wipe = painting ? ease(t, START, d - 0.5) : 1;
     let sign = K.signBoard(kind, now.sign);
     if (painting) {
       const id = `wipe-${kind}`;
@@ -124,8 +129,11 @@ export function direct(story) {
     const tag = now.badge ? at(0, 1145, at(0, -1145, K.badge(now.badge, !['worried', 'shocked', 'sad'].includes(now.mood))), { s: sameBadge ? 1 : pop(t, i ? 0.7 : 0.1) }) : '';
     const sameThought = old.thought === now.thought && i > 0;
     const thought = now.thought !== 'none' ? at(-dir * 158, 766 + wave(t, 2, 5), K.thoughtBubble(now.thought, dir), { s: sameThought ? 1 : pop(t, i ? 0.8 : 0.1) }) : '';
+    const last = i === beats.length - 1, won = kind === 'creative';
+    const result = last ? (won ? K.confetti(t - RESULT) : K.shade(0.38 * ease(t, RESULT, RESULT + 0.5)))
+      + at(0, 672, K.ribbon(won), { s: pop(t, RESULT, 0.45), rot: won ? -4 : 4 }) : '';
     return at(cx[kind], 0, K.shopBack(kind) + shelf + front.awning + sign + owner + front.counter
-      + at(-165, 1056, K.cashBox(cash.rest, open)) + at(170, 1056, K.slipSpike(slips.rest, t)) + tag + thought) + at(cx[kind], 0, air && `<g>${air}</g>`);
+      + at(-165, 1056, K.cashBox(cash.rest, open)) + (usesSlips ? at(170, 1056, K.slipSpike(slips.rest, t)) : '') + tag + thought + result) + at(cx[kind], 0, air && `<g>${air}</g>`);
   }
 
   function supplier(i, t) {
@@ -137,7 +145,7 @@ export function direct(story) {
     const load = (k) => {
       if (k.at === 'none') return 0;
       const b = beats[i][k.at], from = i ? beats[i - 1][k.at].stock : b.stock;
-      return k === now && b.stock > from ? Math.max(0, 8 - Math.round(8 * ease(t, 0.9, beats[i].seconds - 0.4))) : 8;
+      return k === now && b.stock > from ? Math.max(0, 8 - Math.round(8 * ease(t, START, beats[i].seconds - 0.4))) : 8;
     };
     return at(lerp(x0, x1, p), 1500 + (moving ? wave(t, 0.2, 2) : 0), K.truck(t, moving, load(now.at === 'none' ? old : now), now.wants, story.goods));
   }
@@ -146,7 +154,7 @@ export function direct(story) {
   function camera(i, t) {
     const view = (n) => CAMERA[n === beats.length - 1 ? 'both' : beats[n].focus]; // always end on both shops
     const [s1, x1] = view(i), [s0, x0] = view(Math.max(0, i - 1));
-    const p = ease(t, 0, 0.8), s = lerp(s0, s1, p), half = 540 / s;
+    const p = ease(t, 0, 1.2), s = lerp(s0, s1, p), half = 540 / s;
     const x = Math.min(K.W - half, Math.max(half, lerp(x0, x1, p)));
     return `translate(540 1000) scale(${s.toFixed(4)}) translate(${(-x).toFixed(1)} -1000)`;
   }
@@ -157,9 +165,8 @@ export function direct(story) {
     while (i > 0 && begin[i] > T + 1e-6) i--;
     const t = T - begin[i], b = beats[i];
     const world = `<g transform="${camera(i, t)}">${K.background(story.setting, T)}${shop('usual', i, t)}${shop('creative', i, t)}${supplier(i, t)}${customers(i, t)}</g>`;
-    const words = i === 0 ? story.title : b.caption;
     // The title is already there in the first frame, because Facebook may use it as the cover.
-    const headline = words ? at(540, 385, K.text(0, 0, words, i === 0 ? 100 : 84, i === 0 ? K.GOLD : b.music === 'hush' ? '#FF9C7E' : K.GOLD, { max: 960 }), { s: i === 0 ? 1 : pop(t, 0.3), o: 1 - ease(t, b.seconds - 0.2, b.seconds) * (i < beats.length - 1) }) : '';
+    const headline = K.captionPanel(b.caption, { title: i === 0 ? story.title : '', tone: b.focus, show: i === 0 ? 1 : ease(t, 0, 0.35) });
     const soon = story.mentionApp ? pop(T, seconds - 2) : 0;
     return world + headline + K.brand(soon);
   }
@@ -176,7 +183,7 @@ export function direct(story) {
       for (const kind of ['usual', 'creative']) {
         const was = old[kind], now = b[kind];
         if (i && now.badge && now.badge !== was.badge) list.push({ at: T + 0.7, type: 'pop' });
-        if (now.action === 'paint' && was.sign !== now.sign) list.push({ at: T + 0.9, type: 'brush' });
+        if (now.action === 'paint' && was.sign !== now.sign) list.push({ at: T + START, type: 'brush' });
         if (now.action === 'count') list.push({ at: T + 0.6, type: 'drawer' });
         if (i && now.mood === 'shocked' && was.mood !== 'shocked') list.push({ at: T + 0.4, type: 'shock' });
         for (const s of starts(was.cash, now.cash, b.seconds)) list.push({ at: T + s + (now.cash > was.cash ? FLY : 0), type: 'coin' });
@@ -184,7 +191,7 @@ export function direct(story) {
         for (const s of starts(was.stock, now.stock, b.seconds)) list.push({ at: T + s + (now.stock > was.stock ? FLY : 0), type: now.stock > was.stock ? 'thud' : 'pop' });
       }
     });
-    list.push({ at: begin.at(-1) + 0.5, type: 'bell' });
+    list.push({ at: begin.at(-1) + RESULT, type: 'bell' });
     return list.sort((a, b) => a.at - b.at);
   }
 

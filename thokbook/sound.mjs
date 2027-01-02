@@ -30,7 +30,7 @@ export function soundtrack({ seconds, cues, music, seed }) {
   const kick = (from, gain) => add(from, 0.3, gain, (t) => Math.sin(TAU * (48 * t + 5 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 13));
 
   // ---------- music: each video gets its own key, speed and pattern ----------
-  const key = (seed >>> 3) % 7 - 3, step = [0.25, 0.235, 0.265][(seed >>> 6) % 3], pattern = PATTERNS[(seed >>> 8) % PATTERNS.length];
+  const key = (seed >>> 3) % 7 - 3, step = [0.3, 0.285, 0.32][(seed >>> 6) % 3], pattern = PATTERNS[(seed >>> 8) % PATTERNS.length];
   const bar = step * 8;
   for (let k = 0; k * step < seconds; k++) {
     const t = k * step, part = music.find((m) => t >= m.from && t < m.to)?.type ?? 'bright', b = Math.floor(t / bar + 1e-6);
@@ -56,7 +56,7 @@ export function soundtrack({ seconds, cues, music, seed }) {
     paper: (t) => noise(t, 0.14, 0.3, { cut: 0.7, level: (x) => Math.sin(Math.PI * Math.min(1, x / 0.14)) }),
     thud: (t) => note(t, 110, 0.22, 14, 0.3, [[1, 1], [2, 0.5], [3, 0.3]]),
     steps: (t) => { for (let i = 0; i < 6; i++) note(t + i * 0.17, 150 + (i % 2) * 30, 0.08, 40, 0.16); },
-    truck: (t) => { add(t, 1.1, 0.16, (x, d) => Math.sign(Math.sin(TAU * 52 * x)) * 0.5 * Math.sin((Math.PI * x) / d)); for (const d of [1.15, 1.38]) { note(t + d, 392, 0.17, 1, 0.1, BASS); note(t + d, 494, 0.17, 1, 0.1, BASS); } },
+    truck: (t) => { add(t, 1.1, 0.16, (x, d) => Math.sign(Math.sin(TAU * 52 * x)) * 0.5 * Math.sin((Math.PI * x) / d)); for (const d of [1.55, 1.78]) { note(t + d, 392, 0.17, 1, 0.1, BASS); note(t + d, 494, 0.17, 1, 0.1, BASS); } },
     brush: (t) => { for (let i = 0; i < 4; i++) noise(t + i * 0.55, 0.42, 0.28, { cut: 0.5, level: (x) => Math.sin(Math.PI * Math.min(1, x / 0.42)) }); },
     drawer: (t) => { noise(t, 0.2, 0.4, { cut: 0.25, level: (x) => x / 0.2 }); note(t + 0.2, 1200, 0.5, 8, 0.1, BELL); },
     shock: (t) => { note(t, 150, 0.3, 8, 0.28, [[1, 1], [3, 0.5], [5, 0.3]]); note(t + 0.16, 113, 0.5, 6, 0.28, [[1, 1], [3, 0.5], [5, 0.3]]); },

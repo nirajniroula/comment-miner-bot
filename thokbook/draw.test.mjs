@@ -25,7 +25,14 @@ test('every frame of the example is drawable', () => {
   const show = direct(story);
   for (let n = 0; n < show.seconds * 30; n++) assertDrawable(show.frame(n / 30), `frame ${n}`);
   assert.ok(show.frame(0).includes(story.title), 'the title is in the cover frame');
-  assert.ok(show.frame(show.seconds - 0.1).includes('छिट्टै आउँदैछ'));
+  const end = show.frame(show.seconds - 0.1);
+  for (const s of ['छिट्टै आउँदैछ', 'जित्यो', 'हार्\u200dयो']) assert.ok(end.includes(s), s);
+  let begin = 0;
+  for (const b of story.beats) {
+    const svg = show.frame(begin + 0.5);
+    for (const w of b.caption.split(' ')) assert.ok(svg.includes(w), `caption word ${w}`);
+    begin += b.seconds;
+  }
 });
 
 test('random mixes of every option can be drawn and heard', () => {
