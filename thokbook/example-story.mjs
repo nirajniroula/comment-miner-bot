@@ -1,4 +1,4 @@
-// The level we want. It is shown to the AI as an example and used by the tests. It is never posted.
+// The level we want. Both are shown to the AI as examples and used by the tests. They are never posted.
 export const EXAMPLE = {
   title: 'छुट कसलाई दिने?',
   lesson: 'Sales that do not bring in cash can leave you unable to restock.',
@@ -9,7 +9,7 @@ export const EXAMPLE = {
   oldIdea: {
     sign: 'उधारोमा 10% छुट',
     beats: [
-      { event: 'show_sign', line: 'धेरै बेच्न उधारोमा छुट दिए' },
+      { event: 'show_sign', line: 'धेरै बेच्न उधारोमा छुट दिएँ' },
       { event: 'sell_udharo', line: '' },
       { event: 'truck_unpaid', line: 'तर नयाँ माल किन्ने पैसै आएन' },
     ],
@@ -17,7 +17,7 @@ export const EXAMPLE = {
   newIdea: {
     sign: 'नगदमा 2% छुट',
     beats: [
-      { event: 'show_sign', line: 'त्यसपछि नगदमा मात्र छुट दिए' },
+      { event: 'show_sign', line: 'त्यसपछि नगदमा मात्र छुट दिएँ' },
       { event: 'sell_cash', line: '' },
       { event: 'truck_delivers', line: 'अब नयाँ माल किन्न पैसा छ' },
     ],
@@ -34,3 +34,38 @@ export const EXAMPLE = {
     hashtags: ['#थोकव्यापार', '#उधारो', '#नगद', '#NepaliBusiness'],
   },
 };
+
+export const IMPORT_EXAMPLE = {
+  title: 'पहिले बेच्ने कि किन्ने?',
+  lesson: 'Let retailers try a new product first, then import only what they ask for.',
+  suits: 'Importers and wholesalers who bring in new products.',
+  notFor: 'Everyday goods that already sell well and only need refilling.',
+  setting: 'port',
+  goods: 'tins',
+  oldIdea: {
+    sign: 'नयाँ माल, ठूलो लट',
+    beats: [
+      { event: 'show_sign', line: 'सस्तो पर्छ भनेर ठूलो लट रोजेँ' },
+      { event: 'overbuy', line: '' },
+      { event: 'goods_unsold', line: 'तर यो सामान कसैले खोजेन' },
+    ],
+  },
+  newIdea: {
+    sign: 'पहिले चाख्नुस्',
+    beats: [
+      { event: 'show_sign', line: 'त्यसपछि किन्नुअघि नमुना राखेँ' },
+      { event: 'gives_sample', line: '' },
+      { event: 'more_customers', line: 'मन पराउनेले साथी पनि ल्याए' },
+      { event: 'sell_cash', line: 'अब मागेको सामान मात्र ल्याउँछु' },
+    ],
+  },
+  numbers: [],
+  post: {
+    hook: 'नयाँ सामान बिक्छ कि बिक्दैन, किन्नुअघि कसरी थाहा पाउने?',
+    body: 'ठूलो लट सस्तो देखिन्छ, तर नबिके त्यही सबैभन्दा महँगो हुन्छ। थोरै नमुना पसलेलाई दिनुस् र उनीहरूले के माग्छन् हेर्नुस्।',
+    checklist: ['नयाँ सामानको थोरै नमुना मात्र मगाउनुस्', 'भरपर्दा केही पसलेलाई चलाउन दिनुस्', 'फेरि मागेको सामानको मात्र ठूलो अर्डर गर्नुस्'],
+    question: 'तपाईंले किनेर नबिकेको सामान कुन हो?',
+    hashtags: ['#आयात', '#थोकव्यापार', '#नयाँसामान', '#NepaliBusiness'],
+  },
+};
+export const EXAMPLES = [IMPORT_EXAMPLE, EXAMPLE];

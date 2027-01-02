@@ -44,7 +44,7 @@ test('every event can be drawn and heard, in both ideas', () => {
   let tried = 0;
   for (const event of Object.keys(EVENTS).filter((e) => e !== 'show_sign')) {
     // Try each start, alone and after a helpful event, until the event is possible.
-    const before = ['customers_come', 'sell_udharo', 'sell_cash', 'machine_breaks', 'waste_piles', 'overbuy'];
+    const before = ['customers_come', 'gives_sample', 'sell_udharo', 'sell_cash', 'machine_breaks', 'waste_piles', 'overbuy'];
     let found = 0;
     for (const goods of ['none', 'some', 'full']) for (const cash of ['none', 'some', 'full']) for (const first of before) {
       if (found >= 3) continue;

@@ -32,9 +32,12 @@ export const EVENTS = {
   machine_breaks: { bad: true, sees: 'the machine beside the shop stops and smokes', to: () => ({ machine: 'broken', customers: 0, action: 'panic', mood: 'shocked' }) },
   machine_care: { sees: 'drops of oil fall on the machine and its light turns green', to: () => ({ machine: 'care', customers: 0, action: 'idle', mood: 'calm' }) },
   send_half_truck: { bad: true, sees: "the owner's delivery truck drives off almost empty", needs: (s) => s.stock < 2 && 'there are too few goods to send', to: (s) => ({ ...truck('half'), stock: s.stock - 2, action: 'shrug', mood: 'worried' }) },
-  send_full_truck: { good: true, sees: "the owner's delivery truck drives off full", needs: (s) => s.stock < 8 && 'the shelf must be full to fill a truck', to: () => ({ ...truck('full'), stock: 0, action: 'wave', mood: 'happy' }) },
+  send_full_truck: { good: true, sees: "the owner's delivery truck drives off full", needs: (s) => s.stock < 4 && 'there are too few goods to fill a truck', to: () => ({ ...truck('full'), stock: 0, action: 'wave', mood: 'happy' }) },
   crowd_pushes: { bad: true, sees: 'four customers push each other at the counter and the owner panics', to: () => ({ customers: 4, crowd: 'push', action: 'panic', mood: 'shocked' }) },
   customers_queue: { good: true, sees: 'four customers stand calmly in a line', to: () => ({ customers: 4, crowd: 'line', action: 'serve', mood: 'happy' }) },
+  gives_sample: { sees: 'the owner gives one item from the shelf to two customers, free', needs: (s) => !s.stock && 'there are no goods on the shelf', to: (s) => ({ stock: s.stock - 1, customers: 2, action: 'serve', mood: 'happy' }) },
+  big_customer: { sees: 'one single customer takes a lot of goods and pays cash', needs: (s) => s.stock < 4 && 'there are too few goods on the shelf', to: (s) => ({ ...sell(s), customers: 1, cash: cap(s.cash + 3, MAX.cash) }) },
+  more_customers: { good: true, sees: 'more customers come than before, four in all', needs: (s) => (!s.customers || s.customers > 3) && 'one to three customers must be there in the beat before', to: () => ({ customers: 4, action: 'wave', mood: 'happy' }) },
   helper_joins: { sees: 'a helper comes to stand beside the owner behind the counter', to: () => ({ helper: true, action: 'idle', mood: 'happy' }) },
   waste_piles: { bad: true, sees: 'grey factory waste piles up on the floor', to: () => ({ waste: true, customers: 0, action: 'shrug', mood: 'worried' }) },
   waste_sold: { good: true, sees: 'a truck takes the factory waste away and banknotes go into the cash box', to: (s) => ({ ...truck('takes'), waste: false, cash: cap(s.cash + 3, MAX.cash), action: 'wave', mood: 'happy' }) },
@@ -43,12 +46,13 @@ export const EVENTS = {
 /** What the AI must know before using an event. Our code checks the same things in `needs`. */
 export const NEEDS = {
   customers_leave: 'customers in an earlier beat of the same idea',
+  gives_sample: 'goods on the shelf', big_customer: 'goods on the shelf', more_customers: 'one to three customers in the beat before',
   sell_cash: 'goods on the shelf', sell_udharo: 'goods on the shelf',
   collect_udharo: 'sell_udharo in an earlier beat of the same idea',
   count_empty: 'an empty cash box, so no cash came in earlier in the same idea', truck_unpaid: 'an empty cash box, so no cash came in earlier in the same idea',
   count_full: 'cash in the box', truck_delivers: 'cash in the box and room on the shelf', overbuy: 'cash in the box',
   goods_unsold: 'goods on the shelf', goods_break: 'goods on the shelf', goods_packed: 'goods on the shelf',
-  machine_runs: 'room on the shelf', send_half_truck: 'goods on the shelf', send_full_truck: 'a full shelf',
+  machine_runs: 'room on the shelf', send_half_truck: 'goods on the shelf', send_full_truck: 'goods on the shelf',
 };
 
 const SECONDS = { intro: 2.6, normal: 5, silent: 4.4, reopen: 5.6 };

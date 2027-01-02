@@ -1,7 +1,8 @@
 // Writes a new story plan with AI, then checks it. The AI only fills in this plan; our code draws it.
 import OpenAI from 'openai';
 import { resolveAiProvider } from '../src/config.mjs';
-import { EXAMPLE } from './example-story.mjs';
+import { EXAMPLES } from './example-story.mjs';
+import { IDEAS } from './ideas.mjs';
 import { chooseStart, EVENTS, NEEDS, plan } from './events.mjs';
 
 export const OPTIONS = {
@@ -9,7 +10,8 @@ export const OPTIONS = {
   goods: ['cartons', 'sacks', 'bottles', 'cloth', 'tins'],
   event: Object.keys(EVENTS),
 };
-const ATTEMPTS = 5;
+const IDEAS_TO_TRY = 3;
+const ATTEMPTS = 3; // for each idea
 
 const segmenter = new Intl.Segmenter('ne', { granularity: 'grapheme' });
 export const letters = (s) => [...segmenter.segment(s)].length;
@@ -149,7 +151,7 @@ export function checkStory(raw, { posted = [] } = {}) {
   if (/https?:|www\.|\.(com|np|app|io|net)\b/i.test(everything)) bad('do not write any website address');
   if (/thok\s?book|थोकबुक/i.test(everything)) bad('do not write the name ThokBook');
 
-  for (const old of [{ title: EXAMPLE.title, lesson: EXAMPLE.lesson }, ...posted.slice(0, 120)]) {
+  for (const old of [...EXAMPLES, ...posted.slice(0, 120)]) {
     if (similarity(story.title, old.title ?? '') > 0.6) bad(`title is too close to an earlier video: "${old.title}"`);
     if (similarity(story.lesson, old.lesson ?? '') > 0.6) bad(`lesson is too close to an earlier video: "${old.lesson}"`);
   }
@@ -176,18 +178,81 @@ const RULES = `
 - Everything is made up. Do not claim a real case, a statistic, or a legal or customs rule.
 - Every sum must be right.`.trim();
 
-function storyPrompt({ topic, business, posted }) {
+const eventList = () => OPTIONS.event.map((name) => {
+  const e = EVENTS[name], tags = [e.bad && 'may end the old idea', e.good && 'may end the new idea'].filter(Boolean);
+  return `- ${name}: ${e.sees}.${NEEDS[name] ? ` Needs ${NEEDS[name]}.` : ''}${tags.length ? ` (${tags.join('; ')})` : ''}`;
+}).join('\n');
+const earlier = (posted) => [...EXAMPLES, ...posted.slice(0, 60)].map((p) => `- ${p.title}: ${p.lesson}`).join('\n');
+
+function ideasPrompt({ topic, angle, business, posted }) {
+  return `
+You know the daily life of wholesalers, importers and factory owners in Nepal, and you collect clever, honest business moves from all over the world.
+Think of 8 very different ideas for a 30 second silent story. In each, an owner first does the OLD thing that most owners do, and it fails for a reason he did not see. Then he makes ONE clever change, and it works.
+
+TOPIC: ${topic.text}
+BUSINESS: ${business}
+TRY THIS WAY OF THINKING for at least 4 of the ideas: ${angle}.
+
+A GREAT IDEA
+- makes an owner with 20 years in the market say "I never thought of that", and then "I could try that this week".
+- is one specific action, not general advice. Weak: "manage stock better", "give good service", "do maintenance on time", "keep records", "set a limit". Strong: "a wholesaler gives each retailer a free display rack, so nobody else's goods fit on it".
+- works because of a clear reason about people, time, space or money.
+- is really about the topic above, and the new idea fixes exactly the reason the old one failed.
+- costs little and is honest and legal.
+- is about udharo or credit ONLY if the topic above says so. Business is much wider than udharo.
+
+RULES
+${RULES}
+
+THE STORY IS SHOWN WITH ONLY THESE PICTURES, plus a shop sign and a few short lines of text:
+${eventList()}
+
+ALREADY USED, do not repeat:
+${earlier(posted)}
+
+Return only JSON: {"ideas": [{"old": "what he does first", "fails": "the hidden reason it fails", "new": "the one clever change", "why": "why it works", "pictures": "which events would show it"}]}, in simple English.`.trim();
+}
+
+function judgePrompt(ideas, { topic, business }) {
+  return `
+You have run a large wholesale and import business in Nepal for 25 years. You are busy and hard to impress. Someone shows you ideas for short videos about "${topic.text}" (${business}).
+
+${ideas.map((x, i) => `${i + 1}. OLD: ${x.old} FAILS BECAUSE: ${x.fails} NEW: ${x.new} WHY: ${x.why} PICTURES: ${x.pictures}`).join('\n')}
+
+Score each from 0 to 10 on:
+- fresh: would it surprise an experienced owner? General advice that everyone knows gets 3 or less.
+- useful: would it really work here and make or save money, and could he try it soon? Anything unrealistic, dishonest or illegal gets 0.
+- clear: is it really about the topic, does the new idea fix the exact reason the old one failed, and can the listed pictures show it so that a stranger understands?
+
+Return only JSON: {"scores": [{"id": 1, "fresh": 0, "useful": 0, "clear": 0}]}, with every idea.`.trim();
+}
+
+/** Returns the ideas with the best first. Exported for the tests. */
+export function rankIdeas(ideas, scores) {
+  const points = (i) => {
+    const s = (Array.isArray(scores) ? scores : []).find((x) => Number(x?.id) === i + 1);
+    const [fresh, useful, clear] = ['fresh', 'useful', 'clear'].map((k) => Number(s?.[k]) || 0);
+    return Math.min(fresh, useful, clear) * 3 + fresh + useful + clear; // one weak side spoils an idea
+  };
+  return ideas.map((idea, i) => ({ ...idea, points: points(i) })).sort((a, b) => b.points - a.points);
+}
+
+function storyPrompt({ topic, business, posted, idea }) {
   const o = OPTIONS;
-  const events = o.event.map((name) => {
-    const e = EVENTS[name], tags = [e.bad && 'may end the old idea', e.good && 'may end the new idea'].filter(Boolean);
-    return `- ${name}: ${e.sees}.${NEEDS[name] ? ` Needs ${NEEDS[name]}.` : ''}${tags.length ? ` (${tags.join('; ')})` : ''}`;
-  });
   return `
 You write short, silent, minimalist animated videos for owners of wholesale shops, import businesses and factories in Nepal.
-Each video shows ONE owner in ONE shop. First he tries an OLD IDEA and it does not work. Then the shutter closes and opens again, he tries a NEW IDEA, and it works. The viewer learns one useful business idea.
+Each video shows ONE owner in ONE shop. First he tries an OLD IDEA and it does not work. Then the shutter closes and opens again, he tries a NEW IDEA, and it works. The viewer learns one clever, useful business idea.
 
-TODAY'S TOPIC: ${topic.text}
+TOPIC: ${topic.text}
 BUSINESS TYPE: ${business}
+TELL THIS IDEA. Keep its clever point; do not water it down to general advice.
+- Old: ${idea.old}
+- Why it fails: ${idea.fails}
+- New: ${idea.new}
+- Why it works: ${idea.why}
+${idea.oldEvents ? `USE EXACTLY THESE EVENTS, in this order. They are already chosen for this idea:
+- oldIdea: ${idea.oldEvents.join(', ')}
+- newIdea: ${idea.newEvents.join(', ')}` : `- Possible pictures: ${idea.pictures}`}
 
 STORY SHAPE
 oldIdea, 3 or 4 beats: show_sign (what he tries), then what happens, then why it fails.
@@ -199,7 +264,7 @@ RULES
 ${RULES}
 
 EVENTS. Our code draws exactly these pictures and nothing else. Choose the events first, so that the pictures make sense in order. Then write the narrator's lines over them.
-${events.join('\n')}
+${eventList()}
 
 LINES (the narrator's voice)
 There is no voice in the video, so the text on screen is the storyteller. Imagine someone telling this story aloud to a friend over tea, and write down only what he would need to say.
@@ -208,25 +273,26 @@ There is no voice in the video, so the text on screen is the storyteller. Imagin
 - A line must still fit its picture. Never talk about a thing or a result that the viewer is not seeing or has not just seen.
 - Read one after another, the lines must flow as one spoken story, joined with words such as तर, त्यसपछि, अब.
 - At most 7 words and 34 letters. Short, warm, plain spoken Nepali. No slogans and no advice; the last line gives the result.
+- The storyteller is the owner himself, so use the first person all the way through (गरेँ, राखेँ, दिएँ).
+- The lines after the new sign must make the clever point clear: what exactly he changed, and why people reacted to it.
 
 OTHER FIELDS
 - title: a short question or contradiction, at most 24 letters.
-- sign: the idea in at most 18 letters, as a shop sign.
+- sign: at most 18 letters. What a real shop would write to its customers, so that the idea is clear from the sign alone. Not a heading such as "all prices" or "new plan".
 - setting: ${o.setting.join(' | ')}. goods: ${o.goods.join(' | ')}.
 - numbers: every number viewers see (signs, lines, post) with its meaning. If it is worked out from others, give the sum in "formula", for example "200 * 50". Otherwise "formula" is "". Use as few numbers as you can.
 
 LANGUAGE
-title, sign, line and post: simple, correct, everyday Nepali in Devanagari, the way a shop owner in Nepal speaks. Not Hindi, and not a word-for-word translation. lesson, suits, notFor and meaning: simple English.
+title, sign, line and post: simple, correct, everyday Nepali in Devanagari, the way a shop owner in Nepal speaks. Not Hindi, and not a word-for-word translation. Prefer short spoken words to formal ones ("पैसा उठ्यो", not "पैसा संकलन भयो"). Say it aloud in your head; if a shop owner would not say it that way, change it. lesson, suits, notFor and meaning: simple English.
 Do not write any website address or the name of any app or real company.
 
 DO NOT REPEAT THESE EARLIER VIDEOS
-${[EXAMPLE, ...posted.slice(0, 40)].map((p) => `- ${p.title}: ${p.lesson}`).join('\n')}
+${earlier(posted)}
 
-EXAMPLE OF THE FORMAT AND LEVEL (never copy its story or wording; most stories should not be about udharo)
-${JSON.stringify(EXAMPLE)}
+TWO EXAMPLES OF THE FORMAT AND LEVEL (never copy their stories or wording)
+${EXAMPLES.map((e) => JSON.stringify(e)).join('\n')}
 
-First think of 3 different ideas, then write out the one that is most useful and easiest to follow.
-Return only JSON: the same keys as the example, with one extra key placed first: "ideas" (3 short English sentences).`.trim();
+Return only JSON with the same keys as the examples.`.trim();
 }
 
 function reviewPrompt(story) {
@@ -243,8 +309,8 @@ ${seen.join('\n')}
 
 CHECK
 1. Read the narrator's lines in order. Do they flow as one spoken story, as if someone were telling it aloud? Do they add the reason or meaning instead of only labelling the picture?
-2. Does each line fit the picture it is shown with? With the silent pictures in between, is it clear what the old idea was, why it failed, what changed and why that worked?
-3. Is the advice true and useful for a bulk seller?
+2. Does each line fit the picture it is shown with? Does every picture, also each silent one, belong in this story and follow from the one before? Reject a picture that shows something the story is not about. With the silent pictures in between, is it clear what the old idea was, why it failed, what changed and why that worked?
+3. Is the idea true, useful and specific for a bulk seller? Reject it if it is only general advice that every owner already knows, or if the clever point is not clear from the lines, signs and pictures.
 4. Is all the Nepali correct, natural and free of spelling mistakes? Is it Nepali and not Hindi?
 5. Does it follow every rule? Does the Facebook post match the video?
 
@@ -265,15 +331,40 @@ function createAsk() {
 
 const parse = (text) => JSON.parse(text.replace(/^\s*```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
 
-/** Keeps asking until a story passes our checks and the editor's review. Throws if none does. */
+/** Returns the first story that passes every check. Throws if none does. */
 export async function writeStory(brief, ask = createAsk()) {
-  const first = { role: 'user', content: storyPrompt(brief) };
+  // The first time a topic comes up, tell the idea we wrote for it. Later the AI thinks of new ones.
+  const ours = brief.posted.some((p) => p.topicId === brief.topic.id) ? null : IDEAS[brief.topic.id];
+  if (ours) {
+    console.log(`Telling our own idea: ${ours.new}`);
+    const story = await writeFrom(ours, brief, ask);
+    if (story) return story;
+  }
+  const list = parse(await ask([{ role: 'user', content: ideasPrompt(brief) }], 1)).ideas;
+  const ideas = (Array.isArray(list) ? list : []).filter((x) => x?.old && x.new);
+  if (!ideas.length) throw new Error('No ideas came back, so nothing was posted.');
+  const { scores } = parse(await ask([{ role: 'user', content: judgePrompt(ideas, brief) }], 0.2));
+  const best = rankIdeas(ideas, scores).slice(0, IDEAS_TO_TRY);
+  for (const idea of best) {
+    console.log(`Trying the idea (${idea.points} of 60 points): ${idea.new}`);
+    const story = await writeFrom(idea, brief, ask);
+    if (story) return story;
+  }
+  throw new Error(`No story passed the checks for the best ${best.length} ideas, so nothing was posted.`);
+}
+
+/** Writes one idea, and sends it back with the problems until it passes. Returns null if it never does. */
+async function writeFrom(idea, brief, ask) {
+  const first = { role: 'user', content: storyPrompt({ ...brief, idea }) };
   let messages = [first];
   for (let n = 1; n <= ATTEMPTS; n++) {
     const answer = await ask(messages, 0.9);
     let story, problems;
     try {
       ({ story, problems } = checkStory(parse(answer), brief));
+      for (const [part, events] of [['oldIdea', idea.oldEvents], ['newIdea', idea.newEvents]]) {
+        if (events && story[part].beats.map((b) => b.event).join() !== events.join()) problems.push(`${part} must use exactly these events: ${events.join(', ')}`);
+      }
     } catch {
       problems = ['the answer was not valid JSON'];
     }
@@ -291,5 +382,5 @@ export async function writeStory(brief, ask = createAsk()) {
     console.log(`Story attempt ${n}/${ATTEMPTS} was not good enough:\n  - ${problems.join('\n  - ')}`);
     messages = [first, { role: 'assistant', content: answer }, { role: 'user', content: `Fix these problems and return the full JSON again:\n- ${problems.join('\n- ')}` }];
   }
-  throw new Error(`No story passed the checks in ${ATTEMPTS} attempts, so nothing was posted.`);
+  return null;
 }

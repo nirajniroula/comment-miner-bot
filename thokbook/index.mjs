@@ -23,7 +23,7 @@ async function main() {
   }
 
   const brief = { ...pickTopic(posted, { topicId: settings.topicId, now }), posted };
-  console.log(`[1/3] Writing a story. Topic: ${brief.topic.id}, business: ${brief.business}`);
+  console.log(`[1/3] Writing a story. Topic: ${brief.topic.id}, business: ${brief.business}, angle: ${brief.angle}`);
   const story = await writeStory(brief);
   const caption = postCaption(story);
   await fs.mkdir(settings.outputDir, { recursive: true });

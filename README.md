@@ -89,8 +89,8 @@ Then go to **Actions → Daily Comment Miner Post → Run workflow** (try `dry_r
 
 A second, separate bot in `thokbook/`. Once a day (5:30 PM Nepal time) the **ThokBook Daily Short** workflow:
 
-1. Picks the topic used least recently and asks Gemini for a new story plan in JSON: one owner, an old idea that fails and a new idea that works, built from the fixed actions in `events.mjs`. The text on screen is the narrator's voice, and some scenes have none.
-2. Checks the plan (possible actions, sums, text length, Nepali, no repeats), then asks Gemini to review it as a strict editor. If no story passes in 5 attempts, nothing is posted that day.
+1. Picks the topic used least recently and a way of thinking for the day. The first time a topic comes up, it tells our own idea from `ideas.mjs`. Later, Gemini suggests 8 ideas and scores them as an experienced wholesaler who is hard to impress. The best idea becomes a story plan in JSON: one owner, an old idea that fails and a new idea that works, built from the fixed actions in `events.mjs`. The text on screen is the narrator's voice, and some scenes have none.
+2. Checks the plan (possible actions, sums, text length, Nepali, no repeats), then asks Gemini to review it as a strict editor. It tries up to 3 ideas, 3 times each. If no story passes, nothing is posted that day.
 3. Draws and animates the plan with our own code (`kit.mjs`, `director.mjs`), and makes original music and sounds (`sound.mjs`).
 4. Posts the Reel to the ThokBook Page and records it in `thokbook/posted.json`.
 
