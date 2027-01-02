@@ -40,7 +40,7 @@ async function main() {
   console.log('[3/3] Posting to Facebook...');
   const videoId = await publishReel(video.path, caption);
   // Save at once, so a later problem can never lead to the same video being posted twice.
-  posted.unshift({ postedAt: new Date().toISOString(), videoId, topicId: brief.topic.id, business: brief.business, title: story.title, lesson: story.lesson, mentionApp: story.mentionApp });
+  posted.unshift({ postedAt: new Date().toISOString(), videoId, topicId: brief.topic.id, business: brief.business, title: story.title, lesson: story.lesson });
   await fs.writeFile(settings.historyFile, `${JSON.stringify({ posted: posted.slice(0, 500) }, null, 2)}\n`);
   console.log(`Facebook accepted the Reel (${videoId}). Status: ${await waitUntilReady(videoId)}`);
 }

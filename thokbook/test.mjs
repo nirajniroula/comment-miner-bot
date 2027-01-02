@@ -12,20 +12,21 @@ test('a good story passes', () => assert.equal(problems(copy()), ''));
 
 test('bad stories are caught', () => {
   const change = (f) => { const s = copy(); f(s); return problems(s); };
+  const old = (s) => s.oldIdea.beats, fresh = (s) => s.newIdea.beats;
   assert.match(problems(EXAMPLE), /too close to an earlier video/);
   assert.match(change((s) => { s.numbers.push({ value: 9000, meaning: 'sale', formula: '200 * 50' }); }), /is 10000, not 9000/);
-  assert.match(change((s) => { s.beats[1].usual.badge = 'रु ५०,०००'; }), /50000 is shown/);
-  assert.match(change((s) => { s.beats[2].caption = 'एक दुई तीन चार पाँच छ सात आठ'; }), /at most 7 words/);
-  assert.match(change((s) => { s.beats[4].usual.customers = 2; }), /more than 4 customers/);
-  assert.match(change((s) => { s.beats[2].usual.customers = 2; s.beats[2].creative.customers = 1; }), /where the truck stops/);
+  assert.match(change((s) => { s.newIdea.sign = 'नगदमा रु ५००'; }), /500 is shown/);
+  assert.match(change((s) => { old(s)[1].line = 'एक दुई तीन चार पाँच छ सात आठ'; }), /at most 7 words/);
+  assert.match(change((s) => { old(s)[1].line = 'भीड लाग्यो'; }), /at least 2 beats must have an empty line/);
+  assert.match(change((s) => { old(s)[2].line = ''; }), /first and the last beat need a line/);
+  assert.match(change((s) => { old(s)[1].line = 'sold'; }), /must be in Nepali/);
+  assert.match(change((s) => { old(s)[2] = { event: 'customers_come', line: 'ग्राहक आए' }; }), /oldIdea must end with/);
+  assert.match(change((s) => { fresh(s)[2] = { event: 'no_customers', line: 'ग्राहक आएनन्' }; }), /newIdea must end with/);
+  assert.match(change((s) => { s.start.cash = 'some'; }), /cash box is not empty/);
+  assert.match(change((s) => { s.start.goods = 'none'; }), /no goods left to sell/);
+  assert.match(change((s) => { s.oldIdea.beats.shift(); }), /3 or 4 items[\s\S]*must be the first beat/);
   assert.match(change((s) => { s.post.body += ' thokbook.com'; }), /website address[\s\S]*ThokBook/);
-  assert.match(change((s) => { s.beats[0].seconds = 7; s.beats[1].seconds = 7; }), /24 to 32/);
-  assert.match(change((s) => { s.beats[0].usual.mood = 'angry'; }), /mood must be one of/);
-  assert.match(change((s) => { s.beats[3].caption = ''; }), /caption is missing/);
-  assert.match(change((s) => { s.beats[1].creative.cash = 5; }), /focuses on usual, so creative's stock/);
-  assert.match(change((s) => { s.beats[5].usual.mood = 'happy'; }), /usual owner is the loser/);
-  assert.match(change((s) => { s.beats[5].creative.cash = 0; }), /must have more cash/);
-  assert.ok(problems(null).length && problems({ beats: [null, 3] }).length);
+  assert.ok(problems(null).length && problems({ oldIdea: { beats: [null, 3] }, newIdea: 4 }).length);
   assert.match(problems(copy(), { posted: [{ title: 'भीड कि दराज?', lesson: 'x' }] }), /title is too close/);
 });
 
@@ -49,19 +50,14 @@ test('nothing is accepted when the editor always says no', async () => {
   await assert.rejects(writeStory({ ...pickTopic([]), posted: [] }, async (m) => (m[0].content.includes('strict editor') ? '{"approved":"yes"}' : JSON.stringify(copy()))), /nothing was posted/);
 });
 
-test('topics rotate and ThokBook appears in at most 1 of 4 videos', () => {
+test('all 20 topics are used before one repeats', () => {
   const posted = [];
-  for (let d = 0; d < 60; d++) {
-    const { topic, mentionApp } = pickTopic(posted, { now: new Date(Date.UTC(2027, 0, 1 + d)) });
-    posted.unshift({ topicId: topic.id, mentionApp });
-  }
+  for (let d = 0; d < 60; d++) posted.unshift({ topicId: pickTopic(posted, { now: new Date(Date.UTC(2027, 0, 1 + d)) }).topic.id });
   for (let i = 0; i < 60; i += 20) assert.equal(new Set(posted.slice(i, i + 20).map((p) => p.topicId)).size, TOPICS.length);
-  for (let i = 0; i + 4 <= 60; i++) assert.ok(posted.slice(i, i + 4).filter((p) => p.mentionApp).length <= 1);
 });
 
-test('the caption has the checklist, and names ThokBook only when asked', () => {
-  const { story } = checkStory(copy());
-  assert.match(postCaption(story), /आजै गर्नुस्:\n✅/);
-  assert.doesNotMatch(postCaption(story), /ThokBook/);
-  assert.match(postCaption({ ...story, mentionApp: true }), /ThokBook छिट्टै/);
+test('the post has the checklist and does not advertise ThokBook', () => {
+  const text = postCaption(checkStory(copy()).story);
+  assert.match(text, /आजै गर्नुस्:\n✅/);
+  assert.doesNotMatch(text, /ThokBook|आउँदैछ/);
 });

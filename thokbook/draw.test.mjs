@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXAMPLE } from './example-story.mjs';
 import { checkStory, OPTIONS } from './story.mjs';
+import { EVENTS, plan } from './events.mjs';
 import { direct } from './director.mjs';
 import { soundtrack } from './sound.mjs';
 
@@ -20,43 +21,46 @@ function assertDrawable(svg, label) {
   assert.deepEqual(open, [], `${label}: unclosed tags`);
 }
 
-test('every frame of the example is drawable', () => {
-  const { story } = checkStory(copy(), { mentionApp: true });
+const play = (show, label, step) => { for (let t = 0; t < show.seconds; t += step) assertDrawable(show.frame(t), `${label} at ${t.toFixed(2)}`); };
+
+test('the example shows every line with its picture, and a steady logo', () => {
+  const { story } = checkStory(copy());
   const show = direct(story);
-  for (let n = 0; n < show.seconds * 30; n++) assertDrawable(show.frame(n / 30), `frame ${n}`);
+  play(show, 'example', 1 / 30);
+  assert.ok(show.seconds >= 24 && show.seconds <= 45, `${show.seconds} s`);
   assert.ok(show.frame(0).includes(story.title), 'the title is in the cover frame');
-  const end = show.frame(show.seconds - 0.1);
-  for (const s of ['छिट्टै आउँदैछ', 'जित्यो', 'हार्\u200dयो']) assert.ok(end.includes(s), s);
   let begin = 0;
-  for (const b of story.beats) {
-    const svg = show.frame(begin + 0.5);
-    for (const w of b.caption.split(' ')) assert.ok(svg.includes(w), `caption word ${w}`);
-    begin += b.seconds;
+  for (const s of plan(story).scenes) {
+    const svg = show.frame(begin + s.seconds / 2);
+    assert.ok(svg.includes(s.line), s.line);
+    assert.ok(svg.includes('ThokBook') && !svg.includes('आउँदैछ'));
+    begin += s.seconds;
   }
+  const { scenes } = plan(story);
+  assert.deepEqual(scenes.map((s) => [s.to.stock, s.to.cash, s.to.slips]), [[4, 0, 0], [4, 0, 0], [0, 0, 3], [0, 0, 3], [4, 0, 0], [0, 3, 0], [4, 1, 0]]);
 });
 
-test('random mixes of every option can be drawn and heard', () => {
-  let a = 1;
-  const rnd = (n) => { a = (a * 48271) % 2147483647; return a % n; };
-  const any = (name) => OPTIONS[name][rnd(OPTIONS[name].length)];
-  for (let k = 0; k < 60; k++) {
-    const s = copy({ title: `कथा ${'कखगघङचछ'[k % 7]}${'टठडढण'[k % 5]}`, goods: any('goods'), setting: any('setting') });
-    for (const b of s.beats) {
-      b.focus = any('focus'); b.music = any('music'); b.truck = { at: any('truckAt'), wants: any('truckWants') };
-      let room = 4;
-      for (const side of ['usual', 'creative']) {
-        const customers = b.truck.at === side ? rnd(2) : rnd(room + 1);
-        room -= customers;
-        Object.assign(b[side], { mood: any('mood'), action: any('action'), thought: any('thought'), stock: rnd(13), cash: rnd(7), slips: rnd(7), customers, badge: rnd(2) ? 'घाटा' : '', sign: rnd(2) ? 'नयाँ दाम' : 'पुरानो दाम' });
+test('every event can be drawn and heard, in both ideas', () => {
+  let tried = 0;
+  for (const event of Object.keys(EVENTS).filter((e) => e !== 'show_sign')) {
+    // Try each start, alone and after a helpful event, until the event is possible.
+    const before = ['customers_come', 'sell_udharo', 'sell_cash', 'machine_breaks', 'waste_piles', 'overbuy'];
+    let found = 0;
+    for (const goods of ['none', 'some', 'full']) for (const cash of ['none', 'some', 'full']) for (const first of before) {
+      if (found >= 3) continue;
+      const beats = [{ event: 'show_sign', line: 'क' }, { event: first, line: 'ख' }, { event, line: 'ग' }];
+      const s = copy({ title: `${event} ${first}`, start: { goods, cash }, setting: OPTIONS.setting[tried % 4], goods: OPTIONS.goods[tried % 5], oldIdea: { sign: 'अ', beats }, newIdea: { sign: 'आ', beats } });
+      if (plan(s).problems.length) continue;
+      found++;
+      const show = direct(s);
+      play(show, s.title, 0.13);
+      for (const c of show.cues) assert.ok(c.at >= 0 && c.at < show.seconds, `${c.type} at ${c.at}`);
+      if (tried++ % 12 === 0) {
+        const wav = soundtrack(show);
+        assert.equal(wav.length, 44 + Math.round(show.seconds * 44100) * 2);
+        assert.ok(wav.subarray(44).some((v) => v !== 0));
       }
     }
-    const show = direct(s);
-    for (let t = 0; t < show.seconds; t += 0.21) assertDrawable(show.frame(t), `mix ${k} at ${t.toFixed(2)}`);
-    for (const c of show.cues) assert.ok(c.at >= 0 && c.at < show.seconds + 0.01, `${c.type} at ${c.at}`);
-    if (k % 12 === 0) {
-      const wav = soundtrack(show);
-      assert.equal(wav.length, 44 + Math.round(show.seconds * 44100) * 2);
-      assert.ok(wav.subarray(44).some((v) => v !== 0));
-    }
+    assert.ok(found, `${event} can never happen`);
   }
 });

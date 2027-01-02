@@ -27,19 +27,16 @@ export const text = (x, y, s, size, color = CREAM, { weight = 600, anchor = 'mid
 // ---------- people ----------
 const rest = (s) => [[s * 52, 0], [s * 92, 88], [s * 74, 175]];
 
-/** Joint positions for both arms. dir: 1 if the other owner stands to the right, -1 if to the left. */
-export function armsFor(action, t, dir, brush = null) {
-  const other = [[dir * 52, 0], [dir * 122, -12], [dir * 190, -44 + wave(t, 0.5, 10)]];
+/** Joint positions for both arms. dir: the side he waves to. */
+export function armsFor(action, t, dir = 1) {
   const pair = (near, far) => (dir === 1 ? [far, near] : [near, far]);
   const both = (f) => [f(-1), f(1)];
   switch (action) {
     case 'wave': return pair([[dir * 52, 0], [dir * 122, -40], [dir * 120 + wave(t, 0.7, 26), -140]], rest(-dir));
     case 'serve': return both((s) => [[s * 52, 0], [s * 92, 70], [s * 70, 120 - 46 * Math.max(0, wave(t, 1.2, 1, s * 0.25))]]);
-    case 'laugh': return pair(other, [[-dir * 52, 0], [-dir * 108, 70], [-dir * 34, 118]]);
-    case 'point': return pair(other, rest(-dir));
     case 'think': return [rest(-1), [[52, 0], [112, 62], [34, -42 + wave(t, 1.6, 4)]]];
     case 'count': return [[[-52, 0], [-116, 62], [-166, 92 + wave(t, 0.35, 9)]], [[52, 0], [44, 96], [-96, 108 + wave(t, 0.35, 9, 0.5)]]];
-    case 'paint': return brush ? [rest(-1), [[52, 0], [104, -46], [lerp(60, brush[0] * 0.5, 0.6), -128]]] : both(rest);
+    case 'sign': return [rest(-1), [[52, 0], [112, -58], [96, -166 + wave(t, 1.6, 5)]]];
     case 'cheer': return both((s) => [[s * 52, 0], [s * 122, -58], [s * 94, -168 + wave(t, 0.5, 10)]]);
     case 'shrug': return both((s) => [[s * 52, 0], [s * 104, 66], [s * 168, 24 + wave(t, 1.2, 8)]]);
     case 'panic': return both((s) => [[s * 52, 0], [s * 130, -30 + wave(t, 0.4, 7, s * 0.2)], [s * 66, -112]]);
@@ -84,10 +81,8 @@ export function person(look, { arms, mood = 'calm', tilt = 0, t = 0, seed = 0, s
   return body + limbs + head;
 }
 
-export const OWNERS = {
-  usual: { vest: '#9A3B2C', seam: '#5E1F16', hat: 'hair', hair: '#2E2622' },
-  creative: { vest: '#0B7A59', seam: '#064E3B', hat: 'topi' },
-};
+export const OWNER = { vest: '#0B7A59', seam: '#064E3B', hat: 'topi' };
+export const HELPER = { vest: '#0B7A59', seam: '#064E3B', hat: 'hair', hair: '#2E2622' };
 export const CUSTOMERS = [
   { vest: '#1D5F8A', seam: '#123B57', hat: 'hair', hair: '#2E2622' }, { vest: '#8A6A1F', seam: '#574312', hat: 'bun', hair: '#3B2A24' },
   { vest: '#5B4A8A', seam: '#392E59', hat: 'hair', hair: '#4A3A30' }, { vest: '#2F6F57', seam: '#1B4535', hat: 'topi' },
@@ -107,20 +102,8 @@ export const THINGS = {
 
 const gear = (color) => Array.from({ length: 8 }, (_, i) => `<rect x="-6" y="-34" width="12" height="16" fill="${color}" transform="rotate(${i * 45})"/>`).join('') + circle(0, 0, 24, color) + circle(0, 0, 9, '#FFFDF5');
 const ICONS = {
-  cash: at(0, 0, note, { s: 1.05, rot: -8 }), slip: at(0, 0, slip, { s: 1.1, rot: 6 }),
-  box: at(0, 30, THINGS.cartons, { s: 1.35 }),
   clock: circle(0, 0, 32, '#FFF3CF', `stroke="${INK}" stroke-width="6"`) + line([[0, 0], [0, -20]], INK, 6) + line([[0, 0], [14, 8]], INK, 6),
   calendar: rect(-30, -28, 60, 58, '#fff', 6, `stroke="${INK}" stroke-width="5"`) + rect(-30, -28, 60, 17, TROUBLE, 4) + [-16, 0, 16].map((x) => circle(x, 2, 4, INK) + circle(x, 17, 4, INK)).join(''),
-  truck: rect(-36, -20, 42, 36, '#1D7A8A', 4) + path('M8 -8 H24 L36 6 V16 H8 Z', GOLD) + circle(-20, 19, 9, INK) + circle(20, 19, 9, INK),
-  machine: gear('#5D7482'),
-  broken_machine: gear('#9A8F80') + path('M-6 -38 L8 -12 L-8 4 L8 36', 'none', TROUBLE, 8),
-  container: rect(-38, -20, 76, 40, '#B7791F', 3) + [-24, -12, 0, 12, 24].map((x) => path(`M${x} -14 V14`, 'none', '#7C4F10', 5)).join(''),
-  lamp: path('M-32 2 Q0 42 32 2 Z', '#B7633A') + path('M0 -34 Q20 -10 0 2 Q-20 -10 0 -34 Z', GOLD),
-  question: text(0, 26, '?', 74, TROUBLE),
-  idea: circle(0, -8, 24, GOLD) + rect(-11, 16, 22, 17, '#8A7B5C', 4) + line([[-7, -6], [0, 4], [7, -6]], INK, 4),
-  lock: path('M-15 -4 V-18 Q0 -42 15 -18 V-4', 'none', INK, 8) + rect(-25, -6, 50, 38, GOLD, 6) + circle(0, 12, 6, INK),
-  up: path('M0 -32 L28 2 H11 V32 H-11 V2 H-28 Z', GREEN), down: path('M0 32 L28 -2 H11 V-32 H-11 V-2 H-28 Z', TROUBLE),
-  customer: circle(0, -14, 17, '#1D5F8A') + path('M-28 32 Q-26 4 0 4 Q26 4 28 32 Z', '#1D5F8A'),
 };
 
 /** Thought bubble at 0,0. dir: which way the dots go, back to the head. */
@@ -146,81 +129,58 @@ export function truck(t, moving, load, wants, goods) {
     + spin(-116) + spin(104) + bubble;
 }
 
-// ---------- places ----------
-export const SHOP = { top: 530, signH: 100, interior: 700, counterY: 1060, floor: 1310, hip: 1100, size: 0.8 };
-const AWNING = { usual: ['#9A3B2C', '#F1DCC0'], creative: ['#047857', '#F1DCC0'] };
-/** Shelf places for up to 12 goods, filled from the bottom row up. */
-export const shelfSpot = (i) => { const row = Math.floor(i / 6), col = i % 6; return [(col < 3 ? -212 + col * 46 : 120 + (col - 3) * 46), row === 0 ? 920 : 805]; };
-
-export function shopBack(kind) {
-  const [a] = AWNING[kind];
-  const shelf = (x, y) => rect(x, y, 142, 11, '#8A6238', 3);
-  return rect(-240, 640, 480, 670, '#2B1D12', 10) + rect(-226, 690, 452, 380, '#3D2B1C') + rect(-226, 690, 452, 380, a, 0, 'opacity=".16"')
-    + [805, 920].map((y) => shelf(-236, y) + shelf(96, y)).join('');
+/** A machine standing on y = 0. state: 'runs' | 'broken' | 'care' */
+export function machine(state, t) {
+  const bad = state === 'broken';
+  const smoke = bad ? [0, 0.5].map((o) => { const p = (t * 0.5 + o) % 1; return circle(18 + p * 16, -196 - p * 90, 14 + p * 20, '#9AA8A2', `opacity="${(0.55 * (1 - p)).toFixed(2)}"`); }).join('') : '';
+  const oil = state === 'care' ? [0, 0.5].map((o) => { const p = (t * 0.7 + o) % 1; return at(0, -250 + p * 80, path('M0 -16 Q14 6 0 12 Q-14 6 0 -16 Z', GOLD), { o: 1 - p * 0.6 }); }).join('') : '';
+  return smoke + oil + rect(4, -196, 28, 40, '#3F5560', 4) + rect(-74, -160, 148, 160, '#566975', 12) + at(-8, -76, gear(bad ? '#8C8378' : '#C9D3D8'), { s: 1.35, rot: bad ? 12 : t * 70 }) + circle(54, -138, 9, bad ? TROUBLE : '#34D399');
 }
 
-export function shopFront(kind) {
-  const [a, b] = AWNING[kind];
-  const stripes = Array.from({ length: 8 }, (_, i) => path(`M${-256 + i * 64} 634 H${-192 + i * 64} V684 Q${-224 + i * 64} 716 ${-256 + i * 64} 684 Z`, i % 2 ? b : a)).join('');
-  return { awning: stripes, counter: rect(-236, 1060, 472, 250, '#4A3320') + [-212, -62, 88].map((x) => rect(x, 1100, 124, 186, '#3A2717', 6, 'stroke="#6B4A2C" stroke-width="3"')).join('') + rect(-250, 1054, 500, 26, '#8A6238', 6) };
+export const waste = [[-58, 0, 12], [-10, 0, -8], [42, 0, 20], [-32, -30, -14], [18, -30, 9], [-6, -56, 4]].map(([x, y, rot]) => at(x, y - 15, rect(-28, -15, 56, 30, '#7D8A85', 4), { rot })).join('');
+export const crack = path('M-16 -40 L-2 -26 L-10 -14 L6 -2', 'none', TROUBLE, 6);
+export const strap = rect(-24, -27, 48, 8, GOLD, 2) + circle(0, -23, 7, GOLD);
+
+// ---------- the shop ----------
+/** Shelf places for up to 8 goods: two on each side of the owner, in two rows, the lower row first. */
+export const shelfSpot = (i) => [[-196, -132, 132, 196][i % 4], i < 4 ? 920 : 800];
+export const shopBack = rect(-240, 640, 480, 670, '#2B1D12', 10) + rect(-226, 690, 452, 380, '#38291A')
+  + [800, 920].map((y) => rect(-232, y, 140, 9, '#8A6238', 3) + rect(92, y, 140, 9, '#8A6238', 3)).join('');
+export const awning = Array.from({ length: 8 }, (_, i) => path(`M${-256 + i * 64} 634 H${-192 + i * 64} V680 Q${-224 + i * 64} 708 ${-256 + i * 64} 680 Z`, i % 2 ? '#F1DCC0' : '#0B6B4F')).join('');
+/** Small labels tell viewers which side is cash and which is udharo; they appear only in udharo stories. */
+export const counter = (labels) => rect(-236, 1060, 472, 250, '#4A3320') + rect(-250, 1054, 500, 28, '#8A6238', 6)
+  + (labels ? text(-165, 1076, 'नगद', 22, '#FFF3CF') + text(170, 1076, 'उधारो', 22, '#FFF3CF') : '');
+export const signBoard = (s) => rect(-215, 548, 430, 78, '#0B3B2D', 12, `stroke="${GOLD}" stroke-width="3"`) + text(0, 601, s, 40, CREAM, { max: 390 });
+/** Rolling shutter; closed goes from 0 to 1. */
+export const shutter = (closed) => (closed <= 0 ? '' : rect(-240, 690, 480, 620 * closed, '#5D7482') + Array.from({ length: Math.floor(closed * 15) }, (_, i) => rect(-240, 690 + 620 * closed - (i + 1) * 40, 480, 4, '#43565F')).join(''));
+
+export const sceneTransform = 'translate(540 -197.5) scale(1.25)'; // puts the shop in the middle, with its floor at y = 1440
+
+export function background(setting) {
+  const c = '#0A3226';
+  const far = {
+    factory: rect(120, 760, 46, 400, c) + rect(914, 760, 46, 400, c) + path('M0 1440 V1000 L180 920 V1000 L360 920 V1440 Z M720 1440 V1000 L900 920 V1000 L1080 920 V1440 Z', c),
+    port: [[0, 1290], [0, 1140], [0, 990], [910, 1290], [910, 1140]].map(([x, y]) => rect(x, y, 170, 142, c, 4)).join(''),
+    godown: path('M-40 1440 V900 L540 640 L1120 900 V1440 Z', c),
+    bazaar: [[0, 1060, 130], [130, 1160, 110], [850, 1120, 110], [960, 1020, 120]].map(([x, y, w]) => rect(x, y, w, 1440 - y, c)).join(''),
+  }[setting];
+  return rect(0, 0, W, H, 'url(#wall)') + far + rect(0, 1440, W, H - 1440, 'url(#floor)');
 }
 
-export const signBoard = (kind, s) => rect(-238, 530, 476, 100, AWNING[kind][0], 14, `stroke="${GOLD}" stroke-width="5"`) + text(0, 598, s, 54, '#fff', { max: 436 });
-export const badge = (s, good) => rect(-150, 1112, 300, 66, good ? '#D1FAE5' : '#FEE2E2', 33, `stroke="${good ? GREEN : TROUBLE}" stroke-width="4"`) + text(0, 1157, s, 40, good ? '#065F46' : '#7F1D1D', { max: 262 });
+// ---------- words on screen ----------
+export const brand = at(430, 176, rect(0, 0, 120, 120, GREEN, 28) + path('M24 38 Q60 52 96 38', 'none', '#fff', 11) + path('M30 44 Q60 56 90 44', 'none', '#C9A96E', 3) + path('M60 45 V84', 'none', '#fff', 11), { s: 0.36 })
+  + text(486, 209, 'ThokBook', 32, CREAM, { anchor: 'start' });
 
-function skyline(setting, t) {
-  const c = '#0D3A2C', lit = '#F6C85F';
-  if (setting === 'factory') {
-    const smoke = (x, o) => [0, 0.5].map((k) => { const p = (t * 0.25 + k + o) % 1; return circle(x + p * 50, 440 - p * 120, 18 + p * 30, '#5F7A70', `opacity="${(0.3 * (1 - p)).toFixed(2)}"`); }).join('');
-    return smoke(190, 0) + smoke(880, 0.3) + rect(165, 450, 50, 300, c) + rect(855, 450, 50, 300, c) + path('M0 760 V600 L180 520 V600 L360 520 V600 L540 520 V600 L720 520 V600 L900 520 V600 L1080 520 V760 Z', c);
-  }
-  if (setting === 'port') {
-    const boxes = ['#14503D', '#4A3A17', '#4A221B'];
-    return Array.from({ length: 21 }, (_, i) => rect((i % 7) * 156 + 4, 690 - Math.floor(i / 7) * 74, 148, 68, boxes[(i * 5) % 3], 3)).join('') + rect(520, 440, 18, 320, c) + rect(330, 440, 440, 16, c) + path(`M${r1(420 + wave(t, 6, 60))} 456 V540`, 'none', '#2B6A55', 6);
-  }
-  if (setting === 'godown') return path('M-40 620 L540 440 L1120 620 V800 H-40 Z', c) + [90, 300, 780, 990].map((x) => rect(x - 24, 640, 48, 30, lit, 4, 'opacity=".25"')).join('');
-  return path('M0 620 L170 470 L300 570 L470 430 L640 580 L800 460 L950 560 L1080 490 V800 H0 Z', '#0A3024')
-    + [[0, 150], [150, 110], [470, 140], [610, 120], [940, 160]].map(([x, w], i) => rect(x, 560 + (i % 2) * 40, w, 260, c) + rect(x + 24, 590 + (i % 2) * 40, 24, 30, lit, 2, 'opacity=".4"') + rect(x + 70, 590 + (i % 2) * 40, 24, 30, lit, 2, 'opacity=".2"')).join('');
+/** Which idea we are watching. mark (0 to 1) brings in the cross or the tick at the end of it. */
+export function ideaLabel(isNew, mark, o = 1) {
+  const color = isNew ? '#34D399' : '#F07A5F';
+  const sign = isNew ? line([[-12, 1], [-3, 10], [13, -10]], '#04170F', 6) : line([[-9, -9], [9, 9]], '#04170F', 6) + line([[9, -9], [-9, 9]], '#04170F', 6);
+  return at(540, 300, rect(-130, -29, 260, 58, 'none', 29, `stroke="${color}" stroke-width="3"`) + text(0, 11, isNew ? 'नयाँ तरिका' : 'पुरानो तरिका', 32, color, { max: 220 })
+    + at(168, 0, circle(0, 0, 26, color) + sign, { s: mark }), { o });
 }
-
-export function background(setting, t) {
-  const bulbs = Array.from({ length: 15 }, (_, i) => circle(i * 78 - 6, 486 + 16 * Math.sin(i * 1.3), 7, i % 3 ? GOLD : '#F2A65F', `opacity="${(0.65 + wave(t, 1.6, 0.3, i * 0.37)).toFixed(2)}"`)).join('');
-  return rect(-200, -200, W + 400, H + 400, 'url(#wall)') + skyline(setting, t) + bulbs + rect(-200, 1310, W + 400, 900, 'url(#floor)') + path('M-200 1310 H1280', 'none', '#C9A96E', 6)
-    + path('M-200 1560 H1280', 'none', '#1B5A46', 6) + Array.from({ length: 9 }, (_, i) => rect(i * 150 - 90, 1640, 80, 10, '#C9A96E', 5, 'opacity=".35"')).join('');
-}
-
-/** Splits a line in two near the middle when it is too long to read at a good size. */
-export function twoLines(s, most = 20) {
-  const all = s.split(' ');
-  if ([...new Intl.Segmenter('ne').segment(s)].length <= most || all.length < 2) return [s];
-  const size = (list) => [...new Intl.Segmenter('ne').segment(list.join(' '))].length;
-  let best = 1;
-  for (let k = 1; k < all.length; k++) if (Math.max(size(all.slice(0, k)), size(all.slice(k))) < Math.max(size(all.slice(0, best)), size(all.slice(best)))) best = k;
-  return [all.slice(0, best).join(' '), all.slice(best).join(' ')];
-}
-
-/** The line that explains the scene. Its edge colour shows which shop it is about. */
-export function captionPanel(s, { title = '', tone = 'both', show = 1 }) {
-  const edge = { both: GOLD, usual: '#F07A5F', creative: '#34D399' }[tone];
-  const lines = title ? [s] : twoLines(s);
-  const body = title
-    ? text(0, 352, title, 84, GOLD, { max: 940 }) + text(0, 426, s, 52, CREAM, { max: 940 })
-    : lines.length === 1 ? text(0, 394, s, 76, CREAM, { max: 940 }) : text(0, 350, lines[0], 68, CREAM, { max: 940 }) + text(0, 430, lines[1], 68, CREAM, { max: 940 });
-  return at(540, 0, rect(-510, 272, 1020, 182, '#020B08', 26, `fill-opacity=".82" stroke="${edge}" stroke-width="5"`) + at(0, 14 * (1 - show), body, { o: show }));
-}
-
-// ---------- the result ----------
-export const ribbon = (won) => rect(-170, -44, 340, 88, won ? GREEN : '#B3321F', 18, `stroke="${won ? GOLD : CREAM}" stroke-width="6"`)
-  + circle(-112, 0, 29, won ? GOLD : CREAM) + (won ? line([[-126, 1], [-115, 13], [-97, -12]], '#065F46', 9) : line([[-123, -11], [-101, 11]], '#B3321F', 9) + line([[-101, -11], [-123, 11]], '#B3321F', 9))
-  + text(28, 20, won ? 'जित्यो' : 'हार्\u200dयो', 58, '#fff', { max: 220 });
-export const shade = (o) => rect(-256, 524, 512, 790, '#020B08', 14, `opacity="${o.toFixed(3)}"`);
-export const confetti = (t) => (t <= 0 ? '' : Array.from({ length: 16 }, (_, i) => {
-  const p = (t * 0.42 + i * 0.37) % 1;
-  return at(-230 + (i * 97) % 460 + wave(t, 1.6, 14, i * 0.3), 540 + p * 620, rect(-7, -11, 14, 22, [GOLD, '#34D399', '#F07A5F', '#7DD3FC'][i % 4], 3), { rot: t * 160 + i * 50, o: 1 - p });
-}).join(''));
-
-export const brand = (soon = 0) => (soon < 1 ? at(540 - 112, 196, rect(0, 0, 120, 120, GREEN, 28) + path('M24 38 Q60 52 96 38', 'none', '#fff', 11) + path('M30 44 Q60 56 90 44', 'none', '#C9A96E', 3) + path('M60 45 V84', 'none', '#fff', 11), { s: 0.42 })
-  + text(490, 235, 'ThokBook', 36, CREAM, { anchor: 'start' }) : '') + at(540, 222, rect(-280, -36, 560, 72, GREEN, 36) + text(0, 13, 'ThokBook छिट्टै आउँदैछ', 38, '#fff', { max: 510 }), { s: soon });
+/** The narrator's line: one short line in small, plain type. */
+export const narration = (s, o) => at(540, 400, text(0, 0, s, 48, CREAM, { max: 940 }), { o });
+export const title = (s, o) => at(540, 385, text(0, 0, s, 68, GOLD, { max: 940 }), { o });
 
 export const DEFS = `<defs>
 <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020B08"/><stop offset=".3" stop-color="#04170F"/><stop offset=".75" stop-color="#0A3A2C"/></linearGradient>
