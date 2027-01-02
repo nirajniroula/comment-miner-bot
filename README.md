@@ -84,3 +84,16 @@ Optional **Repository Variables** (under the **Variables** tab):
 - `BRAND_URL`: your `comment-miner` URL for the CTA
 
 Then go to **Actions → Daily Comment Miner Post → Run workflow** (try `dry_run: true` first to download and preview the generated Golden Card & Reel artifact right from GitHub!).
+
+## ThokBook daily short
+
+A second, separate bot in `thokbook/`. Once a day (5:30 PM Nepal time) the **ThokBook Daily Short** workflow:
+
+1. Picks the topic used least recently and asks Gemini for a new story plan in JSON.
+2. Checks the plan (sums, text length, Nepali, no repeats), then asks Gemini to review it as a strict editor. If no story passes in 5 attempts, nothing is posted that day.
+3. Draws and animates the plan with our own code (`kit.mjs`, `director.mjs`), and makes original music and sounds (`sound.mjs`).
+4. Posts the Reel to the ThokBook Page and records it in `thokbook/posted.json`.
+
+It needs these secrets in the `Bot Env` environment: `THOKBOOK_GEMINI_API_KEY` (from its own Google project), `THOKBOOK_FB_PAGE_ID` and `THOKBOOK_FB_PAGE_ACCESS_TOKEN`. It never uses the Comment Miner keys.
+
+To see a video without posting it, run the workflow by hand with `dry_run` on and download the `thokbook-short` file. `npm run thokbook:story` prints a story only. `npm run thokbook:test` runs the checks.
